@@ -1,0 +1,9 @@
+name = "sg-transit-api"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+# Secret (never committed): wrangler secret put LTA_KEY
+
+[vars]
+# Extra allowed CORS origins, comma-separated (harryakbar.dev and localhost are built in).
+ALLOWED_ORIGINS = ""

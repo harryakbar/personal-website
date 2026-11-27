@@ -60,6 +60,19 @@ Your content here...
 
 The post will be automatically picked up on the next build.
 
+## Live Singapore transit (`/transit`)
+
+A full-screen MapLibre map of Singapore with MRT/LRT trains and buses, all drawn
+by a custom WebGL layer in one draw call. Code lives in `components/transit/`.
+
+- **Rail:** real track geometry in `public/data/sg-rail.geojson` (copied from
+  [cheeaun/sgraildata](https://github.com/cheeaun/sgraildata)). Trains are
+  **simulated**, because LTA does not publish live train positions.
+- **Buses:** demo mode works with no setup. For real buses, deploy the Worker in
+  [`worker/`](worker/README.md) and set
+  `NEXT_PUBLIC_TRANSIT_API_URL=https://<your-worker>.workers.dev` in Vercel. This
+  is a public URL; the LTA key stays in the Worker.
+
 ## Project Structure
 
 ```
@@ -67,5 +80,6 @@ The post will be automatically picked up on the next build.
 ├── components/       # Reusable UI components
 ├── pages/            # Next.js pages
 ├── lib/              # Helpers (markdown parsing, constants)
-└── public/           # Static assets
+├── public/           # Static assets
+└── worker/           # Hono API on Cloudflare Workers (LTA bus proxy)
 ```

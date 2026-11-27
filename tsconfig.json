@@ -15,6 +15,6 @@
     "isolatedModules": true,
     "incremental": true
   },
-  "exclude": ["node_modules"],
+  "exclude": ["node_modules", "worker"],
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx"]
 }
