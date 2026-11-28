@@ -2,44 +2,32 @@ import { BUS_COLOR } from "./buses-demo";
 import { lngLatToLocal, VehicleBuffer } from "./geo";
 
 /**
- * Busy mid-route bus stops spread across the island (BusStopCode).
- * Chosen by measuring live DataMall results: interchanges return few
- * positions because most buses there haven't departed (no GPS yet), while
- * these 30 stops together return ~700+ buses on ~150 services. 30 is the
- * Worker's per-request maximum.
+ * 150 bus stops spread across the island (BusStopCode), chosen greedily from a
+ * live DataMall scan so each adds the most buses not already seen at the
+ * others: together ~1,800 buses vs ~800 for the best 30. Polled as parallel
+ * batches of 30 (the Worker's per-request maximum).
  */
+// prettier-ignore
 export const LIVE_STOPS = [
-  "08138",
-  "17171",
-  "08057",
-  "28211",
-  "14141",
-  "04121",
-  "02049",
-  "80011",
-  "01121",
-  "82011",
-  "09022",
-  "09059",
-  "42011",
-  "93011",
-  "65191",
-  "59011",
-  "01139",
-  "98011",
-  "92049",
-  "81111",
-  "72011",
-  "04111",
-  "85091",
-  "05013",
-  "44251",
-  "07371",
-  "03218",
-  "84031",
-  "63039",
-  "11109",
+  "17171", "80051", "59051", "08138", "72019", "14141", "28211", "76051", "04121", "84011",
+  "51011", "42051", "80039", "93011", "98011", "11059", "05039", "66039", "65191", "64011",
+  "44251", "07211", "81111", "63211", "98019", "92049", "42059", "84219", "57119", "44051",
+  "76031", "03218", "52059", "53051", "62059", "01311", "53019", "95019", "83119", "60119",
+  "06051", "58211", "28019", "75051", "70011", "64059", "93051", "54181", "15219", "10059",
+  "83111", "80219", "16031", "76119", "63011", "21211", "68111", "45111", "61019", "65031",
+  "85091", "84059", "70119", "57051", "96019", "55039", "40019", "63039", "59019", "58059",
+  "14119", "75319", "60051", "64119", "94051", "50211", "65311", "44119", "14031", "77219",
+  "76219", "40219", "99031", "78111", "08111", "13119", "71059", "56059", "10051", "42119",
+  "22521", "28031", "19039", "70039", "12031", "84039", "75059", "81119", "91051", "60059",
+  "72039", "54019", "40111", "44219", "66051", "92059", "77051", "61011", "52189", "20219",
+  "80111", "85051", "45019", "67051", "10011", "21219", "40211", "54311", "95011", "54011",
+  "15051", "84211", "76311", "62111", "68119", "67059", "65019", "80011", "59111", "08019",
+  "55059", "52031", "21011", "04019", "77019", "61119", "43011", "10111", "81219", "50011",
+  "53219", "09111", "60219", "42311", "82119", "02151", "55011", "83319", "58011", "40039",
 ];
+
+/** Stops per Worker request. */
+export const STOPS_PER_REQUEST = 30;
 
 export const POLL_MS = 20_000;
 const MATCH_RADIUS = 2000; // metres a bus may plausibly move between polls
@@ -87,13 +75,43 @@ function isLiveBus(v: unknown): v is LiveBus {
 export async function fetchLiveBuses(
   apiBase: string,
   signal?: AbortSignal,
+  stops: string[] = LIVE_STOPS,
 ): Promise<LiveBus[]> {
-  const url = `${apiBase.replace(/\/$/, "")}/api/buses?stop=${LIVE_STOPS.join(",")}`;
-  const res = await fetch(url, { signal });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const json: unknown = await res.json();
-  if (!Array.isArray(json)) throw new Error("Unexpected response");
-  return json.filter(isLiveBus);
+  const base = apiBase.replace(/\/$/, "");
+  const batches: string[][] = [];
+  for (let i = 0; i < stops.length; i += STOPS_PER_REQUEST) {
+    batches.push(stops.slice(i, i + STOPS_PER_REQUEST));
+  }
+  const results = await Promise.allSettled(
+    batches.map(async (batch) => {
+      const res = await fetch(`${base}/api/buses?stop=${batch.join(",")}`, {
+        signal,
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json: unknown = await res.json();
+      if (!Array.isArray(json)) throw new Error("Unexpected response");
+      return json.filter(isLiveBus);
+    }),
+  );
+  const ok = results.filter(
+    (r): r is PromiseFulfilledResult<LiveBus[]> => r.status === "fulfilled",
+  );
+  if (!ok.length) {
+    const first = results[0];
+    throw first?.status === "rejected" ? first.reason : new Error("No data");
+  }
+  // The same bus is reported by several stops (and batches): keep one.
+  const seen = new Set<string>();
+  const out: LiveBus[] = [];
+  for (const r of ok) {
+    for (const b of r.value) {
+      const key = `${b.service}|${b.lat.toFixed(5)}|${b.lng.toFixed(5)}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(b);
+    }
+  }
+  return out;
 }
 
 /**
