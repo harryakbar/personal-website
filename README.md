@@ -68,10 +68,10 @@ by a custom WebGL layer in one draw call. Code lives in `components/transit/`.
 - **Rail:** real track geometry in `public/data/sg-rail.geojson` (copied from
   [cheeaun/sgraildata](https://github.com/cheeaun/sgraildata)). Trains are
   **simulated**, because LTA does not publish live train positions.
-- **Buses:** demo mode works with no setup. For real buses, deploy the Worker in
-  [`worker/`](worker/README.md) and set
-  `NEXT_PUBLIC_TRANSIT_API_URL=https://<your-worker>.workers.dev` in Vercel. This
-  is a public URL; the LTA key stays in the Worker.
+- **Buses:** live from the Worker in [`worker/`](worker/README.md), deployed at
+  `https://sg-transit-api.harryakbaram.workers.dev` (the default API URL). Override
+  it with `NEXT_PUBLIC_TRANSIT_API_URL`. If the API is down, the page falls back
+  to simulated buses. The LTA key stays in the Worker.
 
 ## Project Structure
 

@@ -14,8 +14,11 @@ import { MAP_STYLES, StyleId } from "./map-styles";
 import { parseRail, RailData, RailGeoJSON } from "./rail";
 import { createVehicleLayer } from "./vehicle-layer";
 
-/** Public URL of the Hono Worker (no secrets here — the LTA key lives in the Worker). */
-const API_BASE = process.env.NEXT_PUBLIC_TRANSIT_API_URL ?? "";
+/** Public URL of the Hono Worker (no secrets here — the LTA key lives in the Worker).
+ *  Override with NEXT_PUBLIC_TRANSIT_API_URL; set it to "" to force demo mode. */
+const API_BASE =
+  process.env.NEXT_PUBLIC_TRANSIT_API_URL ??
+  "https://sg-transit-api.harryakbaram.workers.dev";
 
 const SPEEDS = [1, 10, 50] as const;
 const SWARM_COUNT = 50_000;
