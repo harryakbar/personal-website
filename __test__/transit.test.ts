@@ -3,6 +3,7 @@ import { join } from "path";
 
 import { DemoBuses } from "../components/transit/buses-demo";
 import { LiveBuses, POLL_MS } from "../components/transit/buses-live";
+import { TransitEngine } from "../components/transit/engine";
 import {
   INV_METERS,
   lngLatToLocal,
@@ -84,5 +85,75 @@ describe("transit simulation", () => {
     const end = new VehicleBuffer();
     live.write(end, 1000 + POLL_MS, 7);
     expect(end.data[1] / INV_METERS).toBeCloseTo(y1, 0);
+  });
+});
+
+describe("vehicle picking and info", () => {
+  const rail = parseRail(geo);
+
+  it("keeps a live bus id across polls and describes it", () => {
+    const live = new LiveBuses();
+    live.update(
+      [
+        {
+          service: "190",
+          lat: 1.3,
+          lng: 103.83,
+          type: "DD",
+          load: "SDA",
+          operator: "SBST",
+        },
+      ],
+      0,
+    );
+    const id = live.get(0)?.id;
+    live.update([{ service: "190", lat: 1.3005, lng: 103.8302 }], 1000);
+    expect(live.get(0)?.id).toBe(id);
+  });
+
+  it("picks the nearest bus or train and follows the selection", () => {
+    const engine = new TransitEngine();
+    engine.setRail(rail);
+    engine.busMode = "live";
+    engine.live.update(
+      [
+        {
+          service: "36",
+          lat: 1.29,
+          lng: 103.85,
+          type: "DD",
+          load: "SEA",
+          operator: "SBST",
+        },
+      ],
+      0,
+    );
+    engine.frame(1);
+    const d = engine.buffer.data;
+    const i = engine.busStart;
+    const sel = engine.pick(d[i * STRIDE], d[i * STRIDE + 1], 1e-6);
+    expect(sel).toEqual({ kind: "live", id: engine.live.get(0)?.id });
+    const info = sel && engine.describe(sel);
+    expect(info?.title).toBe("Bus 36");
+    expect(info?.details).toEqual([
+      "Double deck",
+      "Seats available",
+      "SBS Transit",
+    ]);
+
+    engine.selection = sel;
+    engine.frame(2);
+    expect(engine.selectionPosition()).not.toBeNull();
+    // Highlighted: white and enlarged.
+    expect(engine.buffer.data[i * STRIDE + 2]).toBe(1);
+
+    // Trains are pickable too and named by line.
+    const t = engine.busEnd;
+    const tSel = engine.pick(d[t * STRIDE], d[t * STRIDE + 1], 1e-6);
+    expect(tSel?.kind).toBe("train");
+    expect(tSel && engine.describe(tSel)?.subtitle).toBe("Simulated train");
+
+    // Nothing near an empty spot.
+    expect(engine.pick(0.5, 0.5, 1e-6)).toBeNull();
   });
 });

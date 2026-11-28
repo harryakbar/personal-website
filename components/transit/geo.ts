@@ -21,6 +21,14 @@ export function mercatorY(lat: number): number {
   );
 }
 
+/** Inverse of mercatorX/mercatorY. */
+export function mercatorToLngLat(x: number, y: number): [number, number] {
+  const lng = x * 360 - 180;
+  const y2 = 180 - y * 360;
+  const lat = (360 / Math.PI) * Math.atan(Math.exp((y2 * Math.PI) / 180)) - 90;
+  return [lng, lat];
+}
+
 export const ORIGIN_X = mercatorX(START_CENTER[0]);
 export const ORIGIN_Y = mercatorY(START_CENTER[1]);
 

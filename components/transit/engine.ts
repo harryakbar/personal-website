@@ -2,7 +2,7 @@ import { DemoBuses } from "./buses-demo";
 import { LiveBuses } from "./buses-live";
 import { STRIDE, VehicleBuffer } from "./geo";
 import type { GpuSwarm } from "./gpu-swarm";
-import { RailData, TrainSim } from "./rail";
+import { LINE_COLORS, RailData, TrainSim } from "./rail";
 
 export type BusMode = "demo" | "live";
 
@@ -15,6 +15,38 @@ export type Stats = {
 
 const TRAIN_SIZE = 11;
 const BUS_SIZE = 7;
+const HIGHLIGHT_SCALE = 1.8;
+
+/** A tapped vehicle. Live buses are tracked by id so they survive re-polls. */
+export type Selection =
+  | { kind: "live"; id: number }
+  | { kind: "demo"; index: number }
+  | { kind: "train"; index: number };
+
+export type VehicleInfo = {
+  title: string;
+  subtitle: string;
+  details: string[];
+  color: string;
+  live: boolean;
+};
+
+const BUS_TYPES: Record<string, string> = {
+  SD: "Single deck",
+  DD: "Double deck",
+  BD: "Bendy bus",
+};
+const BUS_LOADS: Record<string, string> = {
+  SEA: "Seats available",
+  SDA: "Standing available",
+  LSD: "Limited standing",
+};
+const OPERATORS: Record<string, string> = {
+  SBST: "SBS Transit",
+  SMRT: "SMRT Buses",
+  TTS: "Tower Transit",
+  GAS: "Go-Ahead Singapore",
+};
 
 /**
  * Owns every simulation and packs them into one VehicleBuffer per frame.
@@ -33,6 +65,13 @@ export class TransitEngine {
   demoCount = 1500;
   running = true;
   onStats: ((s: Stats) => void) | null = null;
+  selection: Selection | null = null;
+
+  /** Where each group landed in the buffer on the last frame. */
+  busStart = 0;
+  busEnd = 0;
+  private trainStart = 0;
+  private trainEnd = 0;
 
   // Start the clock mid-morning so the fleet is already spread out.
   private simTime = 9 * 3600;
@@ -83,7 +122,21 @@ export class TransitEngine {
         buf.count += this.swarm.count;
       }
     }
+    this.busStart = swarmCount;
+    this.busEnd = swarmCount + busCount;
+    this.trainStart = buf.count;
     this.trains?.write(buf, this.simTime, TRAIN_SIZE);
+    this.trainEnd = buf.count;
+
+    const sel = this.selectionIndex();
+    if (sel >= 0) {
+      // Highlight the tapped vehicle: white and bigger.
+      const o = sel * STRIDE;
+      buf.data[o + 2] = 1;
+      buf.data[o + 3] = 1;
+      buf.data[o + 4] = 1;
+      buf.data[o + 5] *= HIGHLIGHT_SCALE;
+    }
 
     this.frames++;
     if (!this.statsT0) this.statsT0 = now;
@@ -98,6 +151,101 @@ export class TransitEngine {
       this.statsT0 = now;
     }
     return { data: buf.data, count: buf.count };
+  }
+
+  /** Buffer index of the selected vehicle on the last frame, or -1. */
+  selectionIndex(): number {
+    const sel = this.selection;
+    if (!sel) return -1;
+    if (sel.kind === "train") {
+      const i = this.trainStart + sel.index;
+      return i < this.trainEnd ? i : -1;
+    }
+    if (sel.kind === "live") {
+      if (this.busMode !== "live") return -1;
+      const k = this.live.indexOf(sel.id);
+      return k < 0 ? -1 : this.busStart + k;
+    }
+    if (this.busMode !== "demo") return -1;
+    const i = this.busStart + sel.index;
+    return i < this.busEnd ? i : -1;
+  }
+
+  /** Mercator offset of the selected vehicle, or null if it's gone. */
+  selectionPosition(): [number, number] | null {
+    const i = this.selectionIndex();
+    if (i < 0) return null;
+    return [this.buffer.data[i * STRIDE], this.buffer.data[i * STRIDE + 1]];
+  }
+
+  /**
+   * Nearest bus or train to a point (Mercator offset), within radius
+   * (Mercator units). The GPU swarm is not pickable.
+   */
+  pick(x: number, y: number, radius: number): Selection | null {
+    const d = this.buffer.data;
+    let best = radius * radius;
+    let hit = -1;
+    const scan = (from: number, to: number) => {
+      for (let i = from; i < to; i++) {
+        const dx = d[i * STRIDE] - x;
+        const dy = d[i * STRIDE + 1] - y;
+        const dd = dx * dx + dy * dy;
+        if (dd < best) {
+          best = dd;
+          hit = i;
+        }
+      }
+    };
+    scan(this.busStart, this.busEnd);
+    scan(this.trainStart, this.trainEnd);
+    if (hit < 0) return null;
+    if (hit >= this.trainStart)
+      return { kind: "train", index: hit - this.trainStart };
+    const k = hit - this.busStart;
+    if (this.busMode === "live") {
+      const bus = this.live.get(k);
+      return bus ? { kind: "live", id: bus.id } : null;
+    }
+    return { kind: "demo", index: k };
+  }
+
+  describe(sel: Selection): VehicleInfo | null {
+    if (sel.kind === "train") {
+      const t = this.trains?.describe(sel.index);
+      if (!t) return null;
+      return {
+        title: t.code === "LRT" ? t.name : `${t.code} · ${t.name}`,
+        subtitle: "Simulated train",
+        details: ["LTA publishes no live train positions"],
+        color: LINE_COLORS[t.code],
+        live: false,
+      };
+    }
+    if (sel.kind === "demo") {
+      return {
+        title: "Bus",
+        subtitle: "Simulated bus",
+        details: ["Switch to Live for real bus numbers"],
+        color: "#5EC245",
+        live: false,
+      };
+    }
+    const k = this.live.indexOf(sel.id);
+    const bus = k < 0 ? undefined : this.live.get(k);
+    if (!bus) return null;
+    const details = [
+      bus.type && BUS_TYPES[bus.type],
+      bus.load && BUS_LOADS[bus.load],
+      bus.operator && (OPERATORS[bus.operator] ?? bus.operator),
+    ].filter((v): v is string => Boolean(v));
+    return {
+      title: `Bus ${bus.service}`,
+      subtitle: "Live · LTA DataMall",
+      details,
+      color: "#5EC245",
+      live: true,
+    };
   }
 
   /** Called when animation resumes so the FPS window restarts cleanly. */
