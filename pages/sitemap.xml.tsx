@@ -27,6 +27,12 @@ function generateSitemap(posts: Array<{ slug: string; date?: string }>) {
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>${SITE_URL}/transit</loc>
+    <lastmod>${currentDate}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>${SITE_URL}/photographs/the-glass-hours</loc>
     <lastmod>${currentDate}</lastmod>
     <changefreq>monthly</changefreq>

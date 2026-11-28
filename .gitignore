@@ -37,3 +37,8 @@ next-env.d.ts
 
 # pnpm 11 auto-generates this; Vercel builds with pnpm 9/10, which reject it
 pnpm-workspace.yaml
+
+# Cloudflare Worker (worker/)
+/worker/node_modules
+/worker/.wrangler
+/worker/.dev.vars
