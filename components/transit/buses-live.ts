@@ -1,27 +1,44 @@
 import { BUS_COLOR } from "./buses-demo";
 import { lngLatToLocal, VehicleBuffer } from "./geo";
 
-/** Bus interchanges spread across the island (BusStopCode). */
+/**
+ * Busy mid-route bus stops spread across the island (BusStopCode).
+ * Chosen by measuring live DataMall results: interchanges return few
+ * positions because most buses there haven't departed (no GPS yet), while
+ * these 30 stops together return ~700+ buses on ~150 services. 30 is the
+ * Worker's per-request maximum.
+ */
 export const LIVE_STOPS = [
-  "75009", // Tampines Int
-  "84009", // Bedok Int
-  "77009", // Pasir Ris Int
-  "46009", // Woodlands Int
-  "59009", // Yishun Int
-  "54009", // Ang Mo Kio Int
-  "52009", // Toa Payoh Int
-  "53009", // Bishan Int
-  "64009", // Hougang Central Int
-  "65009", // Sengkang Int
-  "66009", // Serangoon Int
-  "28009", // Jurong East Int
-  "22009", // Boon Lay Int
-  "17009", // Clementi Int
-  "10009", // Bukit Merah Int
-  "14009", // HarbourFront Int
-  "43009", // Bukit Batok Int
-  "44009", // Choa Chu Kang Int
-  "45009", // Bukit Panjang Int
+  "08138",
+  "17171",
+  "08057",
+  "28211",
+  "14141",
+  "04121",
+  "02049",
+  "80011",
+  "01121",
+  "82011",
+  "09022",
+  "09059",
+  "42011",
+  "93011",
+  "65191",
+  "59011",
+  "01139",
+  "98011",
+  "92049",
+  "81111",
+  "72011",
+  "04111",
+  "85091",
+  "05013",
+  "44251",
+  "07371",
+  "03218",
+  "84031",
+  "63039",
+  "11109",
 ];
 
 export const POLL_MS = 20_000;
