@@ -13,6 +13,7 @@ import { detectWebGPU, GpuSwarm } from "./gpu-swarm";
 import { MAP_STYLES, StyleId } from "./map-styles";
 import { parseRail, RailData, RailGeoJSON } from "./rail";
 import { createVehicleLayer } from "./vehicle-layer";
+import { LABEL_MIN_ZOOM, VehicleOverlay } from "./vehicle-overlay";
 
 /** Public URL of the Hono Worker (no secrets here — the LTA key lives in the Worker).
  *  Override with NEXT_PUBLIC_TRANSIT_API_URL; set it to "" to force demo mode. */
@@ -31,6 +32,8 @@ type LiveState = "off" | "connecting" | "live" | "stale" | "unavailable";
 export default function TransitMap() {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
+  const labelRootRef = useRef<HTMLDivElement>(null);
+  const overlayRef = useRef<VehicleOverlay | null>(null);
   const railRef = useRef<RailData | null>(null);
   const engineRef = useRef<TransitEngine | null>(null);
   if (!engineRef.current) engineRef.current = new TransitEngine();
@@ -125,7 +128,10 @@ export default function TransitMap() {
         createVehicleLayer({
           id: VEHICLE_LAYER,
           source: (now) => engine.frame(now),
-          onFrame: () => engine.running,
+          onFrame: () => {
+            overlayRef.current?.update();
+            return engine.running;
+          },
         }),
       );
     }
@@ -173,9 +179,18 @@ export default function TransitMap() {
       .catch(() => undefined);
 
     engine.onStats = setStats;
+    if (labelRootRef.current) {
+      overlayRef.current = new VehicleOverlay(
+        map,
+        engine,
+        labelRootRef.current,
+      );
+    }
     return () => {
       ctrl.abort();
       engine.onStats = null;
+      overlayRef.current?.destroy();
+      overlayRef.current = null;
       map.remove();
       mapRef.current = null;
     };
@@ -320,6 +335,12 @@ export default function TransitMap() {
           aria-label="Map of Singapore transit"
         />
       </div>
+      {/* Bus-number tags, positioned each frame by VehicleOverlay. */}
+      <div
+        ref={labelRootRef}
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+        aria-hidden="true"
+      />
 
       <section
         className="absolute left-3 top-3 z-10 w-[min(20rem,calc(100vw-5.5rem))] rounded-xl border border-white/10 bg-[#0b0f14]/85 p-3 text-[13px] shadow-2xl backdrop-blur-md"
@@ -383,6 +404,11 @@ export default function TransitMap() {
                   Live API unavailable, showing demo.
                 </div>
               )}
+              <div className="pt-1 text-[11px] text-slate-400">
+                Tap a vehicle for details
+                {busMode === "live" &&
+                  ` · zoom in (≥${LABEL_MIN_ZOOM}) for bus numbers`}
+              </div>
             </div>
 
             <Segmented

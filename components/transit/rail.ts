@@ -61,6 +61,7 @@ export type Station = { name: string; codes: string[]; x: number; y: number };
 /** One drivable track: a polyline in local metres plus stops along it. */
 type Track = {
   code: LineCode;
+  name: string;
   color: RGB;
   xs: Float64Array;
   ys: Float64Array;
@@ -145,7 +146,7 @@ export function parseRail(geo: RailGeoJSON): RailData {
       s.codes.some((c) => prefixes.some((pre) => c.startsWith(pre))),
     );
     for (const part of parts) {
-      const t = buildTrack(part, code, hexToRgb(hex), lineStations);
+      const t = buildTrack(part, code, name, hexToRgb(hex), lineStations);
       if (t) tracks.push(t);
     }
   }
@@ -160,6 +161,7 @@ export function parseRail(geo: RailGeoJSON): RailData {
 function buildTrack(
   coords: Position[],
   code: LineCode,
+  name: string,
   color: RGB,
   stations: Station[],
 ): Track | null {
@@ -212,7 +214,7 @@ function buildTrack(
     if (length - merged[merged.length - 1] > 150) merged.push(length);
   }
 
-  return { code, color, xs, ys, cum, length, loop, stops: merged };
+  return { code, name, color, xs, ys, cum, length, loop, stops: merged };
 }
 
 /** Time to run distance d from standstill to standstill (trapezoid profile). */
@@ -307,6 +309,19 @@ export class TrainSim {
 
   get count(): number {
     return this.services.reduce((n, s) => n + s.trains, 0);
+  }
+
+  /** Line name and code for the i-th train, in write() order. */
+  describe(i: number): { name: string; code: LineCode; color: RGB } | null {
+    let k = i;
+    for (const svc of this.services) {
+      if (k < svc.trains) {
+        const { name, code, color } = svc.track;
+        return { name, code, color };
+      }
+      k -= svc.trains;
+    }
+    return null;
   }
 
   /** Write every train's position at simulation time t (seconds). */

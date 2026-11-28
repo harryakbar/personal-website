@@ -7,11 +7,27 @@ type Bindings = {
   ALLOWED_ORIGINS?: string;
 };
 
-export type Bus = { service: string; lat: number; lng: number };
+export type Bus = {
+  service: string;
+  lat: number;
+  lng: number;
+  /** SD single deck, DD double deck, BD bendy. */
+  type?: string;
+  /** SEA seats available, SDA standing available, LSD limited standing. */
+  load?: string;
+  /** SBST, SMRT, TTS, GAS. */
+  operator?: string;
+};
 
-type NextBus = { Latitude?: string; Longitude?: string };
+type NextBus = {
+  Latitude?: string;
+  Longitude?: string;
+  Type?: string;
+  Load?: string;
+};
 type ServiceArrival = {
   ServiceNo: string;
+  Operator?: string;
   NextBus?: NextBus;
   NextBus2?: NextBus;
   NextBus3?: NextBus;
@@ -147,7 +163,14 @@ async function fetchStop(stop: string, key: string): Promise<Bus[]> {
         lng > SG.minLng &&
         lng < SG.maxLng
       ) {
-        out.push({ service: svc.ServiceNo, lat, lng });
+        out.push({
+          service: svc.ServiceNo,
+          lat,
+          lng,
+          type: nb?.Type || undefined,
+          load: nb?.Load || undefined,
+          operator: svc.Operator || undefined,
+        });
       }
     }
   }
