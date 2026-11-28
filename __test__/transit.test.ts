@@ -2,7 +2,11 @@ import { readFileSync } from "fs";
 import { join } from "path";
 
 import { DemoBuses } from "../components/transit/buses-demo";
-import { LiveBuses, POLL_MS } from "../components/transit/buses-live";
+import {
+  fetchLiveBuses,
+  LiveBuses,
+  POLL_MS,
+} from "../components/transit/buses-live";
 import { TransitEngine } from "../components/transit/engine";
 import {
   INV_METERS,
@@ -155,5 +159,62 @@ describe("vehicle picking and info", () => {
 
     // Nothing near an empty spot.
     expect(engine.pick(0.5, 0.5, 1e-6)).toBeNull();
+  });
+});
+
+describe("fetchLiveBuses", () => {
+  const realFetch = global.fetch;
+  afterEach(() => {
+    global.fetch = realFetch;
+  });
+
+  it("splits stops into batches of 30 and de-duplicates across them", async () => {
+    const urls: string[] = [];
+    global.fetch = jest.fn(async (url: string) => {
+      urls.push(url);
+      const unique = String(urls.length * 100);
+      // Every batch reports the same bus once plus one of its own.
+      return {
+        ok: true,
+        json: async () => [
+          { service: "10", lat: 1.3, lng: 103.8 },
+          { service: unique, lat: 1.31, lng: 103.81 },
+        ],
+      };
+    }) as unknown as typeof fetch;
+    const stops = Array.from({ length: 75 }, (_, i) => String(10000 + i));
+    const buses = await fetchLiveBuses(
+      "https://api.example/",
+      undefined,
+      stops,
+    );
+    expect(urls).toHaveLength(3);
+    expect(urls[0]).toContain("https://api.example/api/buses?stop=10000,");
+    expect(buses).toHaveLength(4); // 1 shared + 3 unique
+  });
+
+  it("succeeds if some batches fail, throws if all fail", async () => {
+    let n = 0;
+    global.fetch = jest.fn(async () =>
+      n++ === 0
+        ? { ok: false, status: 502, json: async () => ({}) }
+        : {
+            ok: true,
+            json: async () => [{ service: "7", lat: 1.3, lng: 103.8 }],
+          },
+    ) as unknown as typeof fetch;
+    const stops = Array.from({ length: 60 }, (_, i) => String(20000 + i));
+    await expect(
+      fetchLiveBuses("https://x", undefined, stops),
+    ).resolves.toHaveLength(1);
+
+    global.fetch = jest.fn(async () => ({
+      ok: false,
+      status: 503,
+      json: async () => ({}),
+    })) as unknown as typeof fetch;
+    await expect(fetchLiveBuses("https://x", undefined, stops)).rejects.toThrow(
+      "HTTP 503",
+    );
   });
 });
