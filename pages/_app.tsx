@@ -6,6 +6,7 @@ import { useRouter } from "next/router";
 import Script from "next/script";
 import { useEffect } from "react";
 
+import ThirdPartyAnalytics from "../components/third-party-analytics";
 import { startTracking } from "../lib/track";
 import "../styles/index.css";
 
@@ -55,6 +56,7 @@ export default function MyApp({ Component, pageProps }: AppProps) {
       <SpeedInsights />
       <Component {...pageProps} />
       <Analytics />
+      <ThirdPartyAnalytics />
       {showVitals && <WebVitalsPanel />}
     </>
   );

@@ -10,6 +10,10 @@ import {
   UNIVERSITY_NAME,
 } from "../lib/constants";
 
+// Search engine ownership tokens (set in Vercel env, then redeploy).
+const GOOGLE_VERIFICATION = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
+const BING_VERIFICATION = process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION;
+
 export default function Document() {
   const structuredData = {
     "@context": "https://schema.org",
@@ -54,6 +58,12 @@ export default function Document() {
   return (
     <Html lang="en">
       <Head>
+        {GOOGLE_VERIFICATION && (
+          <meta name="google-site-verification" content={GOOGLE_VERIFICATION} />
+        )}
+        {BING_VERIFICATION && (
+          <meta name="msvalidate.01" content={BING_VERIFICATION} />
+        )}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
