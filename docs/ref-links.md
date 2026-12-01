@@ -31,13 +31,13 @@ in your alerts. A first name plus company is enough.
 
 Use one ref per company, and add the person's first name when you message someone.
 
-| Situation                             | Pattern                         | Example                                                                 |
-| ------------------------------------- | ------------------------------- | ----------------------------------------------------------------------- |
-| Job application form                  | `?ref=<company>-apply`          | `https://www.harryakbar.dev/?ref=grab-apply`                            |
-| Message to a recruiter                | `?ref=<company>-<firstname>`    | `https://www.harryakbar.dev/?ref=shopee-sarah`                          |
-| Message to a hiring manager           | `?ref=<company>-em-<firstname>` | `https://www.harryakbar.dev/?ref=gojek-em-tom`                          |
-| Referral from a friend                | `?ref=<company>-referral`       | `https://www.harryakbar.dev/?ref=stripe-referral`                       |
-| Case study for an engineering manager | `/posts/<slug>?ref=...`         | `https://www.harryakbar.dev/posts/case-order-amendment?ref=grab-em-tom` |
+| Situation                             | Pattern                         | Example                                                            |
+| ------------------------------------- | ------------------------------- | ------------------------------------------------------------------ |
+| Job application form                  | `?ref=<company>-apply`          | `https://www.harryakbar.dev/?ref=grab-apply`                       |
+| Message to a recruiter                | `?ref=<company>-<firstname>`    | `https://www.harryakbar.dev/?ref=shopee-sarah`                     |
+| Message to a hiring manager           | `?ref=<company>-em-<firstname>` | `https://www.harryakbar.dev/?ref=gojek-em-tom`                     |
+| Referral from a friend                | `?ref=<company>-referral`       | `https://www.harryakbar.dev/?ref=stripe-referral`                  |
+| Case study for an engineering manager | `/posts/<slug>?ref=...`         | `https://www.harryakbar.dev/posts/case-sg-transit?ref=grab-em-tom` |
 
 ## Campaigns (optional)
 
