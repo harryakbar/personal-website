@@ -4,6 +4,9 @@ import { AppProps } from "next/app";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/router";
 import Script from "next/script";
+import { useEffect } from "react";
+
+import { startTracking } from "../lib/track";
 import "../styles/index.css";
 
 const WebVitalsPanel = dynamic(() => import("../components/web-vitals"), {
@@ -11,7 +14,22 @@ const WebVitalsPanel = dynamic(() => import("../components/web-vitals"), {
 });
 
 export default function MyApp({ Component, pageProps }: AppProps) {
-  const { query } = useRouter();
+  const router = useRouter();
+  const { query } = router;
+
+  // Visitor + click alerts (production only, see lib/track.ts).
+  useEffect(
+    () =>
+      startTracking(
+        () => window.location.pathname,
+        (cb) => {
+          router.events.on("routeChangeComplete", cb);
+          return () => router.events.off("routeChangeComplete", cb);
+        },
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
   // Debug overlay: always on in development, opt-in on production via ?vitals
   const showVitals =
     process.env.NODE_ENV !== "production" || query.vitals !== undefined;
