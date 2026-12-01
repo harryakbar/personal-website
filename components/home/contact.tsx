@@ -18,11 +18,16 @@ const Contact = () => (
         Email is fastest — I reply within a day or two.
       </p>
       <div className={styles.buttons}>
-        <a href={`mailto:${AUTHOR_EMAIL}`} className={styles.btn}>
+        <a
+          href={`mailto:${AUTHOR_EMAIL}`}
+          data-track="Email (contact)"
+          className={styles.btn}
+        >
           {AUTHOR_EMAIL}
         </a>
         <a
           href={LINKEDIN_URL}
+          data-track="LinkedIn (contact)"
           target="_blank"
           rel="noopener noreferrer"
           className={styles.btnGhost}
@@ -31,6 +36,7 @@ const Contact = () => (
         </a>
         <a
           href={RESUME_URL}
+          data-track="Résumé (contact)"
           target="_blank"
           rel="noopener noreferrer"
           className={styles.btnGhost}

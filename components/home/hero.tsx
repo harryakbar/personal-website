@@ -97,17 +97,23 @@ const Hero = ({ years = yearsShipping() }: HeroProps) => {
           <div className={`${styles.buttons} ${styles.heroButtons}`}>
             <a
               href={RESUME_URL}
+              data-track="Résumé (hero)"
               target="_blank"
               rel="noopener noreferrer"
               className={styles.btn}
             >
               Résumé <span className={styles.btnTag}>PDF</span>
             </a>
-            <a href={`mailto:${AUTHOR_EMAIL}`} className={styles.btnGhost}>
+            <a
+              href={`mailto:${AUTHOR_EMAIL}`}
+              data-track="Email me (hero)"
+              className={styles.btnGhost}
+            >
               Email me
             </a>
             <a
               href={GITHUB_URL}
+              data-track="GitHub (hero)"
               target="_blank"
               rel="noopener noreferrer"
               className={styles.btnGhost}
