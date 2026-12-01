@@ -3,7 +3,7 @@ import { Html, Head, Main, NextScript } from "next/document";
 import {
   AUTHOR_NAME,
   COMPANY_NAME,
-  HOME_OG_IMAGE_URL,
+  PROFILE_IMAGE_URL,
   JOB_TITLE,
   SITE_DESCRIPTION,
   SITE_URL,
@@ -17,7 +17,7 @@ export default function Document() {
     name: AUTHOR_NAME,
     alternateName: "Harry Akbar",
     url: SITE_URL,
-    image: HOME_OG_IMAGE_URL,
+    image: PROFILE_IMAGE_URL,
     description: SITE_DESCRIPTION,
     jobTitle: JOB_TITLE,
     address: {

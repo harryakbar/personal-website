@@ -159,6 +159,24 @@ export const WRITING: Record<
   string,
   { title: string; blurb: string; topic: string }
 > = {
+  "case-sg-transit": {
+    title: "A live map of ~1,800 Singapore buses",
+    blurb:
+      "150 bus stops chosen to see the most buses, polled through a Cloudflare Worker that keeps the API key off the browser.",
+    topic: "Case study",
+  },
+  "case-order-amendment": {
+    title: "Post Order Amendment at FairPrice Online",
+    blurb:
+      "Letting customers change an order after checkout, worth about S$100K a month in extra GMV.",
+    topic: "Case study",
+  },
+  "case-quickbuy-sgov": {
+    title: "Quickbuy@SGov with GovTech",
+    blurb:
+      "Public officers paying through a government scheme, with approvals automated in Node.js and Cloud Tasks.",
+    topic: "Case study",
+  },
   "effective-engineer": {
     title: "The Effective Engineer — a review",
     blurb:
@@ -179,5 +197,12 @@ export const WRITING: Record<
   },
 };
 
-/** Display order for posts that share a date (all three do). */
-export const WRITING_ORDER = ["effective-engineer", "lfit", "lfit-2"];
+/** Display order for posts that share a date. */
+export const WRITING_ORDER = [
+  "case-sg-transit",
+  "case-order-amendment",
+  "case-quickbuy-sgov",
+  "effective-engineer",
+  "lfit",
+  "lfit-2",
+];

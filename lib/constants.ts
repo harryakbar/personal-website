@@ -11,7 +11,9 @@ export const SITE_KEYWORDS =
   "Harry Akbar Ali Munir, product engineer Singapore, software engineer Singapore, frontend engineer, React developer, Next.js developer, TypeScript, Node.js, FairPrice Group, Universitas Indonesia, web developer Singapore";
 export const AUTHOR_NAME = "Harry Akbar Ali Munir";
 export const AUTHOR_EMAIL = "harryakbaram@gmail.com";
-export const HOME_OG_IMAGE_URL = `${SITE_URL}/assets/profile.jpeg`;
+/** 1200×630 share card (regenerate if the stats on it change). */
+export const HOME_OG_IMAGE_URL = `${SITE_URL}/assets/og/home.png`;
+export const PROFILE_IMAGE_URL = `${SITE_URL}/assets/profile.jpeg`;
 
 /** First full-time engineering role (STOQO, Dec 2018). */
 export const CAREER_START = new Date("2018-12-01T00:00:00Z");

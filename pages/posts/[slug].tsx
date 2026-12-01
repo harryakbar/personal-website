@@ -29,7 +29,10 @@ export default function Post({ post, morePosts: _morePosts, preview }: Props) {
       meta={{
         title: post.title,
         description: post.excerpt || `${post.title} by ${SITE_NAME}`,
-        ogImage: post.ogImage?.url,
+        // Social cards need an absolute image URL.
+        ogImage: post.ogImage?.url?.startsWith("/")
+          ? `${SITE_URL}${post.ogImage.url}`
+          : post.ogImage?.url,
         canonicalUrl: `${SITE_URL}/posts/${post.slug}`,
       }}
     >
